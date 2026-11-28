@@ -1,4 +1,5 @@
 {
+  "message.chronos_armory.skill_cooldown": "Skill cooldown %ss",
   "itemGroup.neo_weaponmod": "Weapon Mod",
   "item.chronos_armory.raw_ruby": "Raw ruby",
   "item.chronos_armory.ruby": "Ruby",

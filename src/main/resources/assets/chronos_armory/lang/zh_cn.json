@@ -1,4 +1,5 @@
 {
+  "message.chronos_armory.skill_cooldown": "战技冷却 %s 秒",
   "itemGroup.neo_weaponmod": "武器mod",
   "item.chronos_armory.raw_ruby": "红玉",
   "item.chronos_armory.ruby": "大红玉",

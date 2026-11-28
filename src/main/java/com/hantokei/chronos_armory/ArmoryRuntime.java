@@ -21,6 +21,7 @@ public final class ArmoryRuntime {
     static final Map<UUID,State> STATES=new HashMap<>();
     static final Map<UUID,Deque<Loss>> HISTORY=new HashMap<>();
     public static final class State {
+        int lastNullUltimatePercent = -1;
         double attackDamage;long charging=-1,lastHurt,lastDealt,autoAt,lightningAt;UUID chargingItem,reinput,secondTarget,held;
         boolean gliding,violet,hidden;final Set<UUID> dragonActions=new HashSet<>();final List<Shot> shots=new ArrayList<>();Field field;Vec3 lastPos;
         State(long now){lastHurt=lastDealt=now;autoAt=now+20;}
@@ -50,7 +51,25 @@ public final class ArmoryRuntime {
         if(Weapon.of(p.getOffhandItem())==Weapon.EVERNIGHT_STAR){
             if(n>=s.autoAt){s.autoAt=n+20;var targets=area(p,p.position(),8);if(!arrowInFlight(p,instance(p.getOffhandItem()))&&!targets.isEmpty())s.shots.add(Shot.automatic(p,targets.getFirst()));}
         }else s.autoAt=n+20;
-        if(n%10==0&&Weapon.of(active(p))!=null){Weapon w=Weapon.of(active(p));long cd=world(p).abilities().cooldown(p.getUUID(),new AbilityCooldownSlot.Skill(id(w.path()+"/skill"))).remaining();p.displayClientMessage(Component.translatable("message.chronos_armory.status",(int)charge(p,w),w.charge,String.format(Locale.ROOT,"%.1f",cd/20d)),true);}
+        Weapon weapon = Weapon.of(active(p));
+        if (weapon == Weapon.NULL) {
+            int percent = (int) (charge(p, weapon) * 100 / weapon.charge);
+            if (percent != s.lastNullUltimatePercent) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new ArmoryNetwork.NullUltimateCharge(percent));
+                s.lastNullUltimatePercent = percent;
+            }
+        } else {
+            s.lastNullUltimatePercent = -1;
+        }
+        if (n % 10 == 0 && weapon != null) {
+            long cd = world(p).abilities().cooldown(p.getUUID(), new AbilityCooldownSlot.Skill(id(weapon.path() + "/skill"))).remaining();
+            String seconds = String.format(Locale.ROOT, "%.1f", cd / 20d);
+            if (weapon != Weapon.NULL) {
+                p.displayClientMessage(Component.translatable("message.chronos_armory.status", (int) charge(p, weapon), weapon.charge, seconds), true);
+            } else if (cd > 0) {
+                p.displayClientMessage(Component.translatable("message.chronos_armory.skill_cooldown", seconds), true);
+            }
+        }
     }
     static void heldEffects(ServerPlayer p,State s,long n){
         boolean cyan=holds(p,Weapon.CYANFROST_VIOLETVOLT);
@@ -129,7 +148,7 @@ public final class ArmoryRuntime {
             if(target!=null)direction=target.getBoundingBox().getCenter().subtract(pos).normalize();
             Vec3 next=pos.add(direction.scale(1.25));
             var block=p.level().clip(new ClipContext(pos,next,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p));
-            if(!p.serverLevel().hasChunkAt(net.minecraft.core.BlockPos.containing(next)))return false;
+            if(!isChunkLoaded(p.serverLevel(), next))return false;
             boolean blocked=block.getType()!=HitResult.Type.MISS;if(blocked)next=block.getLocation();
             path.addLast(pos);var contacts=pathTargets(p,pos,next,0.25);
             for(var t:contacts){if(chain&&(target==null||t!=target))continue;if(!contacted.add(t.getUUID()))continue;

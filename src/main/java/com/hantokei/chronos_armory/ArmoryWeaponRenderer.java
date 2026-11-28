@@ -1,7 +1,7 @@
 package com.hantokei.chronos_armory;
 
 import net.minecraft.resources.ResourceLocation;
-import software.bernie.geckolib.model.GeoModel;
+import software.bernie.geckolib.model.DefaultedItemGeoModel;
 import software.bernie.geckolib.renderer.GeoItemRenderer;
 
 public final class ArmoryWeaponRenderer extends GeoItemRenderer<ArmoryWeaponItem> {
@@ -25,24 +25,18 @@ public final class ArmoryWeaponRenderer extends GeoItemRenderer<ArmoryWeaponItem
         pose.popPose();
     }
 
-    public ArmoryWeaponRenderer(boolean glowing) {
-        super(new GeoModel<ArmoryWeaponItem>() {
-            private ResourceLocation resource(String path) {
-                return ResourceLocation.fromNamespaceAndPath(ChronosArmory.MODID, path);
-            }
+    public ArmoryWeaponRenderer(String assetName) {
+        super(new DefaultedItemGeoModel<ArmoryWeaponItem>(ResourceLocation.fromNamespaceAndPath(ChronosArmory.MODID, assetName)) {
             @Override
-            public ResourceLocation getModelResource(ArmoryWeaponItem item) {
-                return resource("geo/" + item.assetName() + ".geo.json");
+            public ResourceLocation buildFormattedModelPath(ResourceLocation asset) {
+                return asset.withPath("geo/" + asset.getPath() + ".geo.json");
             }
+
             @Override
-            public ResourceLocation getTextureResource(ArmoryWeaponItem item) {
-                return resource("textures/item/" + item.assetName() + ".png");
-            }
-            @Override
-            public ResourceLocation getAnimationResource(ArmoryWeaponItem item) {
-                return resource("animations/" + item.assetName() + ".animation.json");
+            public ResourceLocation buildFormattedAnimationPath(ResourceLocation asset) {
+                return asset.withPath("animations/" + asset.getPath() + ".animation.json");
             }
         });
-        if (glowing) addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(this));
+        if (assetName.equals("moon_marrow_scythe")) addRenderLayer(new software.bernie.geckolib.renderer.layer.AutoGlowingGeoLayer<>(this));
     }
 }

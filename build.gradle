@@ -30,10 +30,13 @@ repositories {
     maven {
         url = 'https://maven.sighs.cc/repository/maven-snapshots/'
     }
+    maven {
+        url = 'https://maven.sighs.cc/repository/maven-public/'
+    }
     exclusiveContent {
         forRepository {
             maven {
-                url "https://cursemaven.com"
+                url = "https://cursemaven.com"
             }
         }
         filter {
@@ -66,6 +69,10 @@ neoForge {
     runs {
         client {
             client()
+            if (providers.gradleProperty('gameplayRun').isPresent()) {
+                gameDirectory = file(providers.gradleProperty('gameplayRun').get())
+                programArguments.addAll('--username', providers.gradleProperty('gameplayUser').getOrElse('ArmoryTester'))
+            }
             // Comma-separated list of namespaces to load gametests from. Empty = all namespaces.
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
@@ -128,8 +135,8 @@ configurations {
 dependencies {
     implementation 'io.github.fatalitaya.combatnexus:CombatNexus-neoforge-1.21.1:0.1.0-SNAPSHOT'
     implementation "curse.maven:geckolib-388172:8893490"
-    //implementation "curse.maven:geckolibbetterfps-1455983:8582640"
-    //runtimeOnly "curse.maven:sodium-394468:8756580"
+    localRuntime 'com.sighs.autojs:AutoJS-neoforge-1.21.1:1.0.1'
+    localRuntime 'curse.maven:rhino-416294:8463898'
 }
 
 // This block of code expands all declared replace properties in the specified resource targets.
@@ -167,7 +174,7 @@ publishing {
     }
     repositories {
         maven {
-            url "file://${project.projectDir}/repo"
+            url = "file://${project.projectDir}/repo"
         }
     }
 }

@@ -1,8 +1,10 @@
 """Exercise gameplay in the disposable ChronosValidation world through AutoJS."""
-import json, time, urllib.request
+import json, os, time, urllib.request
+from pathlib import Path
 
 def evaluate(code, side="server"):
-    request=urllib.request.Request("http://127.0.0.1:25585/mcp",json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"eval_js","arguments":{"side":side,"code":code,"timeout_ms":10000}}}).encode(),{"Content-Type":"application/json"})
+    port = int(os.environ.get("AUTOJS_PORT", 25585))
+    request=urllib.request.Request(f"http://127.0.0.1:{port}/mcp",json.dumps({"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"eval_js","arguments":{"side":side,"code":code,"timeout_ms":10000}}}).encode(),{"Content-Type":"application/json", "Authorization":"Bearer " + os.environ.get("AUTOJS_TOKEN", "")})
     result=json.loads(urllib.request.urlopen(request,timeout=15).read())
     body=json.loads(result["result"]["content"][0]["text"])
     if not body.get("ok"):raise AssertionError(body)
@@ -18,7 +20,8 @@ def clear_skill(name):
 
 if __name__=="__main__":
     location=run('JSON.stringify({path:String(AutoJS.server().getWorldPath(Java.loadClass("net.minecraft.world.level.storage.LevelResource").ROOT))})')
-    assert 'ChronosValidation' in location['path'], 'Only run in the disposable ChronosValidation world' 
+    if not __debug__ or Path(location['path']).name != 'ChronosValidation':
+        raise RuntimeError('Run without -O in the disposable ChronosValidation world')
     run('p.removeAllEffects();p.setGameMode(Java.loadClass("net.minecraft.world.level.GameType").CREATIVE);p.teleportTo(0,-60,0);p.setYRot(0);p.setXRot(0);p.serverLevel().setDayTime(18000);JSON.stringify({ok:true})')
     for name,damage,speed in [('NULL',9,3),('ANTARES',14,1.75),('MOON_MARROW',19,1.2),('DRAGONSPINE_BREAKER',15,1.4),('BIG_APPLE',20,.7),('EVERNIGHT_STAR',8,1.6),('CYANFROST_VIOLETVOLT',10,1.5)]:
         equip(name)

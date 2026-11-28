@@ -17,6 +17,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.core.Holder;
+import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.*;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
@@ -73,11 +74,15 @@ public final class ArmoryCombat {
         Vec3 end=p.getEyePosition().add(p.getLookAngle().scale(distance));
         return p.level().clip(new ClipContext(p.getEyePosition(),end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,p)).getLocation();
     }
+    static boolean isChunkLoaded(ServerLevel level, Vec3 position) {
+        return level.getChunkSource().hasChunk(SectionPos.posToSectionCoord(position.x), SectionPos.posToSectionCoord(position.z));
+    }
+
     public static Vec3 dash(ServerPlayer p,Vec3 direction,double distance) {
         Vec3 start=p.position(),last=start,step=direction.normalize().scale(0.2);
         for(int i=0;i<(int)(distance/0.2);i++) {
             Vec3 next=last.add(step);var box=p.getBoundingBox().move(next.subtract(start));
-            if(!p.serverLevel().hasChunkAt(net.minecraft.core.BlockPos.containing(next))||!p.level().noCollision(p,box))break;
+            if(!isChunkLoaded(p.serverLevel(), next)||!p.level().noCollision(p,box))break;
             last=next;
         }
         Vec3 delta=last.subtract(start);

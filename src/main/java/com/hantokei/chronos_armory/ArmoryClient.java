@@ -15,8 +15,12 @@ public final class ArmoryClient {
     static final KeyMapping SKILL=new KeyMapping("key.chronos_armory.skill",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_R,"key.categories.chronos_armory");
     static final KeyMapping ULTIMATE=new KeyMapping("key.chronos_armory.ultimate",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_V,"key.categories.chronos_armory");
     static boolean held;
-    @EventBusSubscriber(modid=ChronosArmory.MODID,value=Dist.CLIENT,bus=EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid=ChronosArmory.MODID,value=Dist.CLIENT)
     public static final class Registration {
+        @SubscribeEvent public static void hud(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent event) {
+            event.registerAbove(net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR,
+                    NullUltimateHud.ID, NullUltimateHud::render);
+        }
         @SubscribeEvent public static void models(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional e) {
             e.register(ArmoryWeaponRenderer.NULL_GUI);
         }

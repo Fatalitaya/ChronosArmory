@@ -115,7 +115,7 @@ public final class ArmoryPassives {
         if(parent==null)world(p).health().execute(request);else world(p).health().execute(request,parent);
     }
     public static void annihilate(ServerPlayer p,LivingEntity t,boolean forced,CombatParent parent){
-        int enchantments=active(p).getEnchantments().size();if(!forced&&p.getRandom().nextDouble()>=Math.min(1,0.003+0.001*enchantments))return;
+        int enchantments=active(p).getTagEnchantments().size();if(!forced&&p.getRandom().nextDouble()>=Math.min(1,0.003+0.001*enchantments))return;
         if(!t.isAlive())return;if(t.getHealth()<=50)lethal(p,t,parent);else damage(p,t,Weapon.NULL,"extra",30+(t.getHealth()-50)*0.1,"true",parent);
     }
     static void judge(ServerPlayer p,LivingEntity t,CombatParent parent){ArmoryEffects.judge(source(p,"black_flame"),t,parent);}

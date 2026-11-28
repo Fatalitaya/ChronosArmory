@@ -23,7 +23,7 @@ public final class ArmoryWeaponItem extends Item implements software.bernie.geck
             private ArmoryWeaponRenderer renderer;
             @Override
             public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getGeoItemRenderer() {
-                if (renderer == null) renderer = new ArmoryWeaponRenderer(assetName.equals("moon_marrow_scythe"));
+                if (renderer == null) renderer = new ArmoryWeaponRenderer(assetName);
                 return renderer;
             }
         });
