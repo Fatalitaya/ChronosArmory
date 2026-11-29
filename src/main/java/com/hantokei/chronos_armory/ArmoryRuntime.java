@@ -107,8 +107,13 @@ public final class ArmoryRuntime {
     public static void stopped(net.neoforged.neoforge.event.server.ServerStoppedEvent e){STATES.clear();HISTORY.clear();ArmoryPassives.BOOSTED.clear();}
     static boolean arrowInFlight(ServerPlayer p,UUID instance){return state(p).shots.stream().anyMatch(s->s.weapon==Weapon.EVERNIGHT_STAR&&Objects.equals(s.instance,instance));}
     static List<LivingEntity> pathTargets(ServerPlayer p,Vec3 from,Vec3 to,double radius){
-        return p.serverLevel().getEntitiesOfClass(LivingEntity.class,new AABB(from,to).inflate(radius+1),t->enemy(p,t)&&t.getBoundingBox().inflate(radius).clip(from,to).isPresent()&&visible(p.serverLevel(),from.add(0,p.getBbHeight()/2,0),t))
-            .stream().sorted(Comparator.comparingDouble((LivingEntity t)->t.distanceToSqr(from)).thenComparing(Entity::getUUID)).toList();
+        var contacts=new HashMap<LivingEntity,Double>();
+        for(var t:p.serverLevel().getEntitiesOfClass(LivingEntity.class,new AABB(from,to).inflate(radius+1),t->enemy(p,t))){
+            var box=t.getBoundingBox().inflate(radius);
+            var contact=box.contains(from)?Optional.of(from):box.clip(from,to);
+            if(contact.isPresent()&&visible(p.serverLevel(),from,t))contacts.put(t,from.distanceToSqr(contact.get()));
+        }
+        return contacts.keySet().stream().sorted(Comparator.comparingDouble((LivingEntity t)->contacts.get(t)).thenComparing(Entity::getUUID)).toList();
     }
     static LivingEntity rayTarget(ServerPlayer p,Vec3 from,Vec3 to,double radius){return pathTargets(p,from,to,radius).stream().findFirst().orElse(null);}
     static List<LivingEntity> starTargets(ServerPlayer p){Vec3 f=p.getLookAngle().multiply(1,0,1).normalize(),side=new Vec3(-f.z,0,f.x);return area(p,p.position().add(f.scale(8)),12).stream().filter(t->{Vec3 d=t.getBoundingBox().getCenter().subtract(p.position());return d.dot(f)>=0&&d.dot(f)<=16&&Math.abs(d.dot(side))<=4+t.getBbWidth()/2&&Math.abs(d.y)<=3+t.getBbHeight()/2;}).sorted(Comparator.comparingDouble(t->t.distanceToSqr(p))).toList();}

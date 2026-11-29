@@ -336,6 +336,34 @@ class Suite:
         self.host.client("(mc.player.respawn(),true)")
         self.until("p.isAlive() && charge()===0")
 
+    def grounded_dash(self):
+        self.setup("NULL")
+        self.host.client('key("skill",true)')
+        try:
+            camera_z = "mc.gameRenderer.getMainCamera().getPosition().z"
+            wait(lambda: self.host.client(f"mc.player.getZ()>15 && {camera_z}>0 && {camera_z}<15"))
+            wait(lambda: self.host.client(f"Math.abs({camera_z}-mc.player.getZ())<0.01"))
+        finally:
+            self.host.client('key("skill",false)')
+        self.ticks(2)
+
+        self.setup("NULL")
+        target = self.target(8)
+        self.read("p.connection.teleport(p.getX(),p.getY(),p.getZ(),0,25),true")
+        wait(lambda: self.host.client("mc.player.getXRot()===25 && mc.player.onGround()"))
+        self.key()
+        self.until(f"p.getZ()>7 && p.getZ()<8 && {target}.getHealth()<1000")
+        wait(lambda: self.host.client("mc.player.getZ()>7 && mc.player.getZ()<8"))
+
+        self.setup("NULL")
+        target = self.target(8)
+        self.read('level.setBlockAndUpdate(p.blockPosition().offset(0,0,3),'
+                  'cls("net.minecraft.world.level.block.Blocks").STONE.defaultBlockState())')
+        self.key()
+        self.until("cd()>0")
+        self.ticks(4)
+        self.until(f"p.getZ()>2 && p.getZ()<3 && {target}.getHealth()===1000")
+
     def frost_fall(self):
         self.setup("CYANFROST_VIOLETVOLT")
         self.read('p.setGameMode(cls("net.minecraft.world.level.GameType").SURVIVAL),p.setHealth(20),true')
@@ -408,7 +436,7 @@ def main():
                 case(weapon + (" V" if ultimate else " R"), lambda: suite.presses(weapon, ultimate))
         for name in ("natural_charge", "daylight", "offhand", "melee", "black_flame", "moon_growth",
                      "dragon_hunt", "apple_food", "apple_survival", "frost", "star_timing", "null_execute",
-                     "dragon_guard", "no_targets", "frost_fall", "dragon_stacks", "star_chain", "lifecycle"):
+                     "dragon_guard", "no_targets", "grounded_dash", "frost_fall", "dragon_stacks", "star_chain", "lifecycle"):
             case(name, getattr(suite, name))
         def multiplayer():
             port = free_port()

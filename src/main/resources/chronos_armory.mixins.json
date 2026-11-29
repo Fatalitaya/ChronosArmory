@@ -5,6 +5,7 @@
   "mixins": [
     "SkillGlidingMixin"
   ],
+  "client": ["DashCameraMixin"],
   "injectors": {
     "defaultRequire": 1
   }

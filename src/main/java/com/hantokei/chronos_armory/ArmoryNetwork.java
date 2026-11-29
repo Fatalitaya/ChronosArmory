@@ -20,6 +20,13 @@ public final class ArmoryNetwork {
         public Type<NullUltimateCharge> type() { return TYPE; }
     }
 
+    public record DashTravel(net.minecraft.world.phys.Vec3 travel) implements CustomPacketPayload {
+        public static final Type<DashTravel> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(ChronosArmory.MODID,"dash_travel"));
+        public static final StreamCodec<RegistryFriendlyByteBuf,DashTravel> CODEC=StreamCodec.of(
+                (buf,packet)->buf.writeVec3(packet.travel()),buf->new DashTravel(buf.readVec3()));
+        public Type<DashTravel> type(){return TYPE;}
+    }
+
     public record Input(int action) implements CustomPacketPayload {
         public static final Type<Input> TYPE=new Type<>(ResourceLocation.fromNamespaceAndPath(ChronosArmory.MODID,"skill_input"));
         public static final StreamCodec<RegistryFriendlyByteBuf,Input> CODEC=ByteBufCodecs.VAR_INT.map(Input::new,Input::action).cast();
@@ -32,6 +39,8 @@ public final class ArmoryNetwork {
     }
     public static final java.util.Set<java.util.UUID> HIDDEN=new java.util.HashSet<>();
     public static void register(RegisterPayloadHandlersEvent event){
+        event.registrar("1").playToClient(DashTravel.TYPE,DashTravel.CODEC,
+                (packet,context)->context.enqueueWork(()->DashCamera.start(packet.travel())));
         event.registrar("1").playToClient(NullUltimateCharge.TYPE, NullUltimateCharge.CODEC,
                 (packet, context) -> context.enqueueWork(() -> context.player().getPersistentData()
                         .putInt(NULL_ULTIMATE_PERCENT, packet.percent())));

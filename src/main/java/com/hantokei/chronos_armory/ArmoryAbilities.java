@@ -106,14 +106,22 @@ public final class ArmoryAbilities {
                 e.released();if(e.step()<5)return new AbilityStepResult.Delay(new AbilityContinuation(2,new AbilityParameters(Map.of("x",center.x,"y",center.y,"z",center.z),Map.of())));
             } else {
                 if(first) {
-                    var start=p.position();var target=ArmoryRuntime.rayTarget(p,p.getEyePosition(),aim(p,16),p.getBbWidth()/2);
-                    double range=target==null?16:Math.max(0,p.distanceTo(target)-(p.getBbWidth()+target.getBbWidth())/2-0.1);
-                    dash(p,p.getLookAngle(),range);e.released();
-                    if(target!=null) {e.attackAction(()->damage(p,target,w,"skill",state.attackDamage,"physical",null));state.secondTarget=target.getUUID();return new AbilityStepResult.Delay(new AbilityContinuation(2,AbilityParameters.EMPTY));}
+                    Vec3 start=p.position(),eye=p.getEyePosition(),direction=forwardDashDirection(p);
+                    Vec3 end=eye.add(direction.scale(16));
+                    double padding=p.getBbWidth()/2;
+                    LivingEntity target=ArmoryRuntime.rayTarget(p,eye,end,padding);
+                    double range=16;
+                    if(target!=null) {
+                        var contact=target.getBoundingBox().inflate(padding);
+                        range=contact.contains(eye)?0:contact.clip(eye,end).map(eye::distanceTo).orElse(16d);
+                    }
+                    Vec3 reached=dash(p,direction,range);
+                    e.released();
+                    if(target!=null && start.distanceTo(reached)+1e-6>=range) {e.attackAction(()->damage(p,target,w,"skill",state.attackDamage,"physical",null));state.secondTarget=target.getUUID();return new AbilityStepResult.Delay(new AbilityContinuation(2,AbilityParameters.EMPTY));}
                 } else {var t=p.serverLevel().getEntity(state.secondTarget);if(t instanceof LivingEntity living&&enemy(p,living)&&p.distanceToSqr(living)<=9)e.attackAction(()->damage(p,living,w,"skill",state.attackDamage,"physical",null));}
             }
         } else if(w==Weapon.ANTARES) {
-            if(ult){Vec3 from=p.position(),to=dash(p,p.getLookAngle(),8);e.attackAction(()->ArmoryRuntime.pathTargets(p,from,to,0.5).forEach(t->damage(p,t,w,"ultimate",15,"magic",null)));ArmoryRuntime.fireballs(p);}
+            if(ult){Vec3 from=p.position(),to=dash(p,forwardDashDirection(p),8);e.attackAction(()->ArmoryRuntime.pathTargets(p,from,to,0.5).forEach(t->damage(p,t,w,"ultimate",15,"magic",null)));ArmoryRuntime.fireballs(p);}
             else for(var t:area(p,p.position(),8)){ArmoryEffects.forcedSlow(p,t);double history=ArmoryRuntime.history(t);if(history>0)damage(p,t,w,"replay",history*0.5,"true",null);}
             e.released();
         } else if(w==Weapon.MOON_MARROW) {
@@ -132,7 +140,7 @@ public final class ArmoryAbilities {
             double q=e.input().request().input().numbers().getOrDefault("charge",1d);ArmoryRuntime.star(p,ult,q);e.released();
         } else if(w==Weapon.CYANFROST_VIOLETVOLT) {
             if(ult)ArmoryEffects.mark(p,p,"aurora",1,300);
-            else {Vec3 from=p.position(),to=dash(p,p.getLookAngle(),6);e.attackAction(()->{for(var t:ArmoryRuntime.pathTargets(p,from,to,1.5)){damage(p,t,w,"skill",10,"physical",null);ArmoryEffects.mark(p,t,"vulnerable",2,80);}});ArmoryEffects.fallGuard(p);}
+            else {Vec3 from=p.position(),to=dash(p,forwardDashDirection(p),6);e.attackAction(()->{for(var t:ArmoryRuntime.pathTargets(p,from,to,1.5)){damage(p,t,w,"skill",10,"physical",null);ArmoryEffects.mark(p,t,"vulnerable",2,80);}});ArmoryEffects.fallGuard(p);}
             e.released();if(!ult&&first)return new AbilityStepResult.AwaitInput(40,1,AbilityParameters.EMPTY);
         }
         return new AbilityStepResult.Complete();

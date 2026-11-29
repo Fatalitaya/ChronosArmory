@@ -78,17 +78,30 @@ public final class ArmoryCombat {
         return level.getChunkSource().hasChunk(SectionPos.posToSectionCoord(position.x), SectionPos.posToSectionCoord(position.z));
     }
 
+    static Vec3 forwardDashDirection(ServerPlayer p) {
+        Vec3 look=p.getLookAngle();
+        boolean supported=p.onGround() || !p.level().noCollision(p,p.getBoundingBox().move(0,-0.001,0));
+        return supported && look.y<0 ? Vec3.directionFromRotation(0,p.getYRot()) : look;
+    }
+
     public static Vec3 dash(ServerPlayer p,Vec3 direction,double distance) {
-        Vec3 start=p.position(),last=start,step=direction.normalize().scale(0.2);
-        for(int i=0;i<(int)(distance/0.2);i++) {
-            Vec3 next=last.add(step);var box=p.getBoundingBox().move(next.subtract(start));
+        Vec3 start=p.position(),last=start;
+        Vec3 unit=direction.normalize();
+        for(int i=1;i<=Math.ceil(distance/0.2);i++) {
+            Vec3 next=start.add(unit.scale(Math.min(i*0.2,distance)));var box=p.getBoundingBox().move(next.subtract(start));
             if(!isChunkLoaded(p.serverLevel(), next)||!p.level().noCollision(p,box))break;
             last=next;
         }
         Vec3 delta=last.subtract(start);
+        if(delta.lengthSqr()==0)return start;
         var movement=new io.github.fatalitaya.combatnexus.combat.action.api.EntityCommand.Displace(UUID.randomUUID(),p.getUUID(),source(p,"dash"),new io.github.fatalitaya.combatnexus.api.geometry.Vector3(delta.x,delta.y,delta.z),io.github.fatalitaya.combatnexus.combat.action.api.EntityCommand.Displace.Mode.POSITION,io.github.fatalitaya.combatnexus.combat.action.api.EntityCommand.Displace.Origin.VOLUNTARY);
         if(EXECUTION.get()!=null)EXECUTION.get().submit(new DomainCommand.Entity(movement));else world(p).entities().submit(movement);
-        p.connection.teleport(p.getX(),p.getY(),p.getZ(),p.getYRot(),p.getXRot());return p.position();
+        if(!p.position().equals(start)){
+            Vec3 travel=p.position().subtract(start);
+            p.connection.teleport(p.getX(),p.getY(),p.getZ(),p.getYRot(),p.getXRot());
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p,new ArmoryNetwork.DashTravel(travel));
+        }
+        return p.position();
     }
     public static DamageResult damage(ServerPlayer p,LivingEntity t,Weapon w,String skill,double amount,String channel,CombatParent parent) {
         return damage(p,t,w,skill,amount,channel,parent,instance(active(p)));
