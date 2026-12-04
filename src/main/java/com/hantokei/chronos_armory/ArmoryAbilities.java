@@ -72,7 +72,7 @@ public final class ArmoryAbilities {
         if(w==Weapon.CYANFROST_VIOLETVOLT&&state.reinput!=null) {
             var current=world(p).abilities().execution(state.reinput);
             if(current.isPresent()&&current.get().waiting()==AbilitySnapshot.Waiting.INPUT) {
-                world(p).abilities().reinput(new AbilityReinput(UUID.randomUUID(),p.getUUID(),state.reinput,new AbilityTarget.Self(),AbilityParameters.EMPTY));return;
+                world(p).abilities().reinput(world(p).issue(CombatOperation.ABILITY),new AbilityReinput(UUID.randomUUID(),p.getUUID(),state.reinput,new AbilityTarget.Self(),AbilityParameters.EMPTY));return;
             }
             state.reinput=null;
         }
@@ -85,7 +85,7 @@ public final class ArmoryAbilities {
         var service=world(p).abilities();var item=instance(active(p));
         var grant=service.grants(p.getUUID()).stream().filter(g->g.source().instance().equals(item)&&g.ability().equals(id(w.path()+(ult?"/ultimate":"/skill")))).findFirst();
         if(grant.isEmpty())return;
-        var result=service.execute(new AbilityRequest(UUID.randomUUID(),grant.get(),new AbilityTarget.Self(),new AbilityParameters(Map.of("charge",q),Map.of())));
+        var result=service.execute(world(p).issue(CombatOperation.ABILITY),new AbilityRequest(UUID.randomUUID(),grant.get(),new AbilityTarget.Self(),new AbilityParameters(Map.of("charge",q),Map.of())));
         if(w==Weapon.CYANFROST_VIOLETVOLT&&!ult)result.execution().filter(s->s.waiting()==AbilitySnapshot.Waiting.INPUT).ifPresent(s->ArmoryRuntime.state(p).reinput=s.execution());
     }
     static AbilityStepResult execute(AbilityExecution e) {return executing(e,()->executeSkill(e));}
@@ -130,7 +130,7 @@ public final class ArmoryAbilities {
             e.released();
         } else if(w==Weapon.DRAGONSPINE_BREAKER) {
             if(ult){ArmoryEffects.dragon(p,false);}
-            else {int[] count={0};e.attackAction(()->{for(var t:fan(p,6)){var result=damage(p,t,w,"skill",20,"physical",null);if(result.settlement().map(s->s.successfulHit()).orElse(false)){count[0]++;ArmoryEffects.mark(p,t,"armor_break",4,60);}}});if(count[0]>=5)world(p).abilities().cooldown(new AbilityCooldownCommand(UUID.randomUUID(),p.getUUID(),source(p,"refresh"),new AbilityCooldownSlot.Skill(id(w.path()+"/skill")),AbilityCooldownCommand.Operation.CLEAR,0));}
+            else {int[] count={0};e.attackAction(()->{for(var t:fan(p,6)){var result=damage(p,t,w,"skill",20,"physical",null);if(result.settlement().map(s->s.successfulHit()).orElse(false)){count[0]++;ArmoryEffects.mark(p,t,"armor_break",4,60);}}});if(count[0]>=5)world(p).abilities().cooldown(new AbilityCooldownCommand(world(p).issue(CombatOperation.ABILITY),p.getUUID(),source(p,"refresh"),new AbilityCooldownSlot.Skill(id(w.path()+"/skill")),AbilityCooldownCommand.Operation.CLEAR,0));}
             e.released();
         } else if(w==Weapon.BIG_APPLE) {
             if(ult)e.attackAction(()->{for(var t:fan(p,5)){ArmoryEffects.mark(p,t,"armor_break",2,160);damage(p,t,w,"ultimate",40,"physical",null);}});

@@ -13,6 +13,7 @@ var combat = arm("ArmoryCombat"), runtime = arm("ArmoryRuntime"), effects = arm(
 var attr = cls("net.minecraft.world.entity.ai.attributes.Attributes");
 var slot = cls("net.minecraft.world.entity.EquipmentSlot");
 var Stack = cls("net.minecraft.world.item.ItemStack"), UUID = cls("java.util.UUID");
+var CombatOperation = cls("io.github.fatalitaya.combatnexus.combat.api.transaction.CombatOperation");
 var skillSlot = new (ability("AbilityCooldownSlot$Skill"))(combat.id(weapon.toLowerCase() + "/skill"));
 var type = arm("Weapon").valueOf(weapon);
 function equip(player, hand, name) {
@@ -30,7 +31,7 @@ function prepare(index) {
     equip(p, slot.OFFHAND, null);
     equip(p, slot.MAINHAND, weapon);
     runtime.addCharge(p, type, -type.charge);
-    var command = new (ability("AbilityCooldownCommand"))(UUID.randomUUID(), p.getUUID(), combat.source(p, "test"),
+    var command = new (ability("AbilityCooldownCommand"))(combat.world(p).issue(CombatOperation.ABILITY), p.getUUID(), combat.source(p, "test"),
         skillSlot, ability("AbilityCooldownCommand$Operation").CLEAR, 0);
     combat.world(p).abilities().cooldown(command);
     return true;
@@ -40,6 +41,7 @@ function spawn(distance, health, offset) {
     z.setPos(p.getX() + (offset || 0), -60, p.getZ() + distance);
     z.setNoAi(true);
     z.setPersistenceRequired();
+    z.getAttribute(attr.ARMOR).setBaseValue(0);
     z.getAttribute(attr.MAX_HEALTH).setBaseValue(health);
     z.setHealth(health);
     level.addFreshEntity(z);

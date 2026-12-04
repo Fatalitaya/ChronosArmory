@@ -1,6 +1,7 @@
 package com.hantokei.chronos_armory;
 
 import static com.hantokei.chronos_armory.ArmoryCombat.*;
+import io.github.fatalitaya.combatnexus.combat.api.transaction.CombatOperation;
 import io.github.fatalitaya.combatnexus.combat.damage.api.*;
 import io.github.fatalitaya.combatnexus.combat.damage.api.context.*;
 import io.github.fatalitaya.combatnexus.combat.damage.api.damage.*;
@@ -111,7 +112,7 @@ public final class ArmoryPassives {
             }
     }
     public static void lethal(ServerPlayer p,LivingEntity t,CombatParent parent){
-        var request=new LethalAttempt(UUID.randomUUID(),t.getUUID(),source(p,"annihilation"),new io.github.fatalitaya.combatnexus.api.id.NexusId("minecraft","player_attack"),Optional.of(p.getUUID()),false);
+        var request=new LethalAttempt(world(t).issue(CombatOperation.LETHAL),t.getUUID(),source(p,"annihilation"),new io.github.fatalitaya.combatnexus.api.id.NexusId("minecraft","player_attack"),Optional.of(p.getUUID()),false);
         if(parent==null)world(p).health().execute(request);else world(p).health().execute(request,parent);
     }
     public static void annihilate(ServerPlayer p,LivingEntity t,boolean forced,CombatParent parent){

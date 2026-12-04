@@ -133,7 +133,7 @@ configurations {
 }
 
 dependencies {
-    implementation 'io.github.fatalitaya.combatnexus:CombatNexus-neoforge-1.21.1:0.1.0-SNAPSHOT'
+    implementation 'io.github.fatalitaya.combatnexus:CombatNexus-neoforge-1.21.1:0.1.1-SNAPSHOT'
     implementation "curse.maven:geckolib-388172:8893490"
     localRuntime 'com.sighs.autojs:AutoJS-neoforge-1.21.1:1.0.1'
     localRuntime 'curse.maven:rhino-416294:8463898'

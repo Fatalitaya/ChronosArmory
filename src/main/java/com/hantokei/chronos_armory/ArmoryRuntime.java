@@ -12,6 +12,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import io.github.fatalitaya.combatnexus.combat.api.transaction.CombatOperation;
 import io.github.fatalitaya.combatnexus.combat.api.*;
 import io.github.fatalitaya.combatnexus.combat.ability.api.*;
 import io.github.fatalitaya.combatnexus.combat.absorption.api.*;
@@ -79,14 +80,13 @@ public final class ArmoryRuntime {
         ArmoryEffects.heldNative(p,"moon_glowing","glowing",0,holds(p,Weapon.MOON_MARROW)&&night(p));
         if(cyan){
             double cap=p.getMaxHealth()*(ArmoryEffects.has(p,"aurora")?0.3:0.2);
-            world(p).absorption().submit(new AbsorptionCommand(UUID.randomUUID(),p.getUUID(),source(p,"frost"),AbsorptionCommand.Operation.RESIZE,0,cap));
-            if(n-s.lastHurt>=60)world(p).absorption().submit(new AbsorptionCommand(UUID.randomUUID(),p.getUUID(),source(p,"frost"),AbsorptionCommand.Operation.GRANT,cap,cap));
+            world(p).absorption().submit(new AbsorptionCommand(world(p).issue(CombatOperation.ABSORPTION),p.getUUID(),source(p,"frost"),AbsorptionCommand.Operation.RESIZE,0,cap));
+            if(n-s.lastHurt>=60)world(p).absorption().submit(new AbsorptionCommand(world(p).issue(CombatOperation.ABSORPTION),p.getUUID(),source(p,"frost"),AbsorptionCommand.Operation.GRANT,cap,cap));
             if(!ArmoryEffects.has(p,"aurora")&&n-s.lastDealt>=60)s.violet=true;
-        }else{world(p).absorption().submit(new AbsorptionCommand(UUID.randomUUID(),p.getUUID(),source(p,"frost"),AbsorptionCommand.Operation.REMOVE,0,0));s.violet=false;}
+        }else{world(p).absorption().submit(new AbsorptionCommand(world(p).issue(CombatOperation.ABSORPTION),p.getUUID(),source(p,"frost"),AbsorptionCommand.Operation.REMOVE,0,0));s.violet=false;}
         for(var pair:List.of(Map.entry(Weapon.DRAGONSPINE_BREAKER,"dragon_guard"),Map.entry(Weapon.BIG_APPLE,"apple_guard"))){
             if(holds(p,pair.getKey())){if(!ArmoryEffects.has(p,pair.getValue()))ArmoryEffects.mark(p,p,pair.getValue(),1,1200000);}else ArmoryEffects.remove(p,pair.getValue());
         }
-        if(holds(p,Weapon.BIG_APPLE)&&p.getHealth()<p.getMaxHealth()*0.2&&ArmoryEffects.ready(p,"apple_survival"))world(p).beforeApplication(UUID.randomUUID(),p.getUUID(),new BeforeApplicationPlan(ArmoryEffects.applePlan(p)));
         if(ArmoryEffects.has(p,"formless"))for(var mob:p.serverLevel().getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(64)))if(mob.getTarget()==p)mob.setTarget(null);
     }
     public static void leave(PlayerEvent.PlayerLoggedOutEvent e){if(e.getEntity() instanceof ServerPlayer p)clear(p);}

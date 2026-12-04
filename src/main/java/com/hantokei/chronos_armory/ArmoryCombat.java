@@ -1,5 +1,6 @@
 package com.hantokei.chronos_armory;
 
+import io.github.fatalitaya.combatnexus.combat.api.transaction.CombatOperation;
 import io.github.fatalitaya.combatnexus.api.id.NexusId;
 import io.github.fatalitaya.combatnexus.combat.api.*;
 import io.github.fatalitaya.combatnexus.combat.api.transaction.CombatParent;
@@ -94,7 +95,7 @@ public final class ArmoryCombat {
         }
         Vec3 delta=last.subtract(start);
         if(delta.lengthSqr()==0)return start;
-        var movement=new io.github.fatalitaya.combatnexus.combat.action.api.EntityCommand.Displace(UUID.randomUUID(),p.getUUID(),source(p,"dash"),new io.github.fatalitaya.combatnexus.api.geometry.Vector3(delta.x,delta.y,delta.z),io.github.fatalitaya.combatnexus.combat.action.api.EntityCommand.Displace.Mode.POSITION,io.github.fatalitaya.combatnexus.combat.action.api.EntityCommand.Displace.Origin.VOLUNTARY);
+        var movement=new io.github.fatalitaya.combatnexus.combat.action.api.EntityCommand.Displace(world(p).issue(CombatOperation.MOVEMENT),p.getUUID(),source(p,"dash"),new io.github.fatalitaya.combatnexus.api.geometry.Vector3(delta.x,delta.y,delta.z),io.github.fatalitaya.combatnexus.combat.action.api.EntityCommand.Displace.Mode.POSITION,io.github.fatalitaya.combatnexus.combat.action.api.EntityCommand.Displace.Origin.VOLUNTARY);
         if(EXECUTION.get()!=null)EXECUTION.get().submit(new DomainCommand.Entity(movement));else world(p).entities().submit(movement);
         if(!p.position().equals(start)){
             Vec3 travel=p.position().subtract(start);
@@ -122,12 +123,12 @@ public final class ArmoryCombat {
         return world(p).damage(request);
     }
     public static void heal(ServerPlayer p,LivingEntity target,double amount,CombatParent parent) {
-        var r=new HealingRequest(UUID.randomUUID(),target.getUUID(),source(p,"healing"),HealingRequest.Reason.SKILL,amount);
+        var r=new HealingRequest(world(p).issue(CombatOperation.HEALING),target.getUUID(),source(p,"healing"),HealingRequest.Reason.SKILL,amount);
         if(parent==null)world(p).healing().submit(r);else world(p).healing().submit(r,parent);
     }
     public static void potion(ServerPlayer p,LivingEntity t,Holder<MobEffect> effect,int ticks,int level,CombatParent parent) {
         var key=BuiltInRegistries.MOB_EFFECT.getKey(effect.value());
-        var command=new NativeEffectCommand(UUID.randomUUID(),t.getUUID(),source(p,"potion"),new NexusId(key.getNamespace(),key.getPath()),NativeEffectCommand.Operation.REFRESH,ticks,level-1,false,true,true);
+        var command=new NativeEffectCommand(world(p).issue(CombatOperation.EFFECT),t.getUUID(),source(p,"potion"),new NexusId(key.getNamespace(),key.getPath()),NativeEffectCommand.Operation.REFRESH,ticks,level-1,false,true,true);
         if(parent==null)world(p).effects().nativeEffect(command);else world(p).effects().nativeEffect(command,parent);
     }
     private ArmoryCombat() {}
